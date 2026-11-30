@@ -63,7 +63,7 @@ function doSeed(): Promise<Seed> {
           role: "BRANCH_MANAGER",
           branchId: branch1.id,
           fullName: "E2E Manager One",
-          email: "",
+          email: `${managerUsername}@example.com`,
           phone: "",
         }),
         "create manager1"
@@ -77,7 +77,7 @@ function doSeed(): Promise<Seed> {
           role: "QURAN_TEACHER",
           branchId: branch1.id,
           fullName: "E2E Teacher One",
-          email: "",
+          email: `${teacher1Username}@example.com`,
           phone: "",
         }),
         "create teacher1"
@@ -91,7 +91,7 @@ function doSeed(): Promise<Seed> {
           role: "QURAN_TEACHER",
           branchId: branch2.id,
           fullName: "E2E Teacher Two",
-          email: "",
+          email: `${teacher2Username}@example.com`,
           phone: "",
         }),
         "create teacher2"

@@ -49,7 +49,7 @@ class SecurityFilterChainTest extends IntegrationTestBase {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/users").session(teacher.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + unique("x") + "\",\"password\":\"Password123456\",\"role\":\"QURAN_TEACHER\"}"))
+                        .content("{\"username\":\"" + unique("x") + "\",\"password\":\"Password123456\",\"role\":\"QURAN_TEACHER\",\"email\":\"x@example.com\"}"))
                 .andExpect(status().isForbidden());
     }
 

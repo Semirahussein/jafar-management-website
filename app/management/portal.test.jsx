@@ -496,12 +496,13 @@ describe("User account management", () => {
     return { api, user, form };
   }
 
-  test("Add user form defaults to Branch Admin, requires username/password/branch, and offers the three roles", async () => {
+  test("Add user form defaults to Branch Admin, requires username/password/branch/work email, and offers the three roles", async () => {
     const { form } = await openAddUserForm();
 
     expect(form.getByLabelText("Username")).toBeRequired();
     expect(form.getByLabelText("Initial password")).toBeRequired();
     expect(form.getByLabelText("Branch")).toBeRequired();
+    expect(form.getByLabelText("Work email")).toBeRequired();
     expect(form.getByLabelText("Role").value).toBe("BRANCH_MANAGER");
     expect(Array.from(form.getByLabelText("Role").options).map(o => o.value)).toEqual(["ADMINISTRATOR", "BRANCH_MANAGER", "QURAN_TEACHER"]);
     expect(form.queryByLabelText("Status")).not.toBeInTheDocument();
@@ -514,11 +515,12 @@ describe("User account management", () => {
     await user.type(form.getByLabelText("Initial password"), "supersecret123");
     await user.selectOptions(form.getByLabelText("Branch"), "1");
     await user.type(form.getByLabelText("Full name"), "Second Manager");
+    await user.type(form.getByLabelText("Work email"), "manager2@example.com");
     await user.click(form.getByRole("button", { name: "Save account" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("manager2 account created."));
     const createCall = api.calls.find(c => c.method === "POST" && c.path === "/users");
-    expect(createCall.options.body).toMatchObject({ username: "manager2", role: "BRANCH_MANAGER", branchId: 1, password: "supersecret123", fullName: "Second Manager" });
+    expect(createCall.options.body).toMatchObject({ username: "manager2", role: "BRANCH_MANAGER", branchId: 1, password: "supersecret123", fullName: "Second Manager", email: "manager2@example.com" });
   });
 
   test("switching the role to Administrator hides the branch field and omits branchId from the request", async () => {
@@ -528,6 +530,7 @@ describe("User account management", () => {
     expect(form.queryByLabelText("Branch")).not.toBeInTheDocument();
     await user.type(form.getByLabelText("Username"), "admin2");
     await user.type(form.getByLabelText("Initial password"), "supersecret123");
+    await user.type(form.getByLabelText("Work email"), "admin2@example.com");
     await user.click(form.getByRole("button", { name: "Save account" }));
 
     await waitFor(() => expect(api.calls.some(c => c.method === "POST" && c.path === "/users")).toBe(true));

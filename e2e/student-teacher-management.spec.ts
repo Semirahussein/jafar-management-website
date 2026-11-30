@@ -43,12 +43,13 @@ test.describe("Workflow B: Student & teacher management (admin, real UI)", () =>
     await form.getByLabel("Initial password").fill(branchManagerPassword);
     await field(form, "Branch").selectOption({ label: branchName });
     await form.getByLabel("Full name").fill("Workflow B Manager");
+    await form.getByLabel("Work email").fill(`${branchManagerUsername}@example.com`);
     await form.getByRole("button", { name: "Save account" }).click();
     await expect(statusNotice(page)).toContainText(branchManagerUsername + " account created.");
 
     await filterForm(page).getByLabel("Search", { exact: true }).fill(branchManagerUsername);
     await filterForm(page).getByRole("button", { name: "Search", exact: true }).click();
-    await expect(page.getByRole("cell", { name: branchManagerUsername })).toBeVisible();
+    await expect(page.getByRole("cell", { name: branchManagerUsername, exact: true })).toBeVisible();
   });
 
   test("admin creates a Quran Teacher through the UI", async ({ page }) => {
@@ -60,12 +61,13 @@ test.describe("Workflow B: Student & teacher management (admin, real UI)", () =>
     await form.getByLabel("Username").fill(teacherUsername);
     await form.getByLabel("Initial password").fill("E2eTeacherPass123!");
     await field(form, "Branch").selectOption({ label: branchName });
+    await form.getByLabel("Work email").fill(`${teacherUsername}@example.com`);
     await form.getByRole("button", { name: "Save teacher" }).click();
     await expect(statusNotice(page)).toContainText("Teacher profile and login account created.");
 
     await filterForm(page).getByLabel("Search", { exact: true }).fill(teacherUsername);
     await filterForm(page).getByRole("button", { name: "Search", exact: true }).click();
-    await expect(page.getByRole("cell", { name: teacherUsername })).toBeVisible();
+    await expect(page.getByRole("cell", { name: teacherUsername, exact: true })).toBeVisible();
   });
 
   test("admin registers a student assigned to that teacher through the UI", async ({ page }) => {
