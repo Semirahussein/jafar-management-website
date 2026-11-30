@@ -29,10 +29,11 @@ class TeacherManagementTest {
         AtomicReference<AppUser> saved = new AtomicReference<>();
         AppUserRepository users = users((proxy, method, args) -> switch (method.getName()) {
             case "existsByUsername" -> false;
+            case "existsByEmailIgnoreCase" -> false;
             case "save" -> { saved.set((AppUser) args[0]); yield args[0]; }
             default -> null;
         });
-        UserController controller = new UserController(users, branches(true), encoder, students(false));
+        UserController controller = new UserController(users, branches(true), encoder, students(false), "jafar.local");
 
         var view = controller.create(new UserController.CreateUserRequest("qteacher", "long-password-123", UserRole.QURAN_TEACHER, 4L, "Amina Yusuf", "amina@example.test", "+251900000000"), administrator);
 
@@ -45,8 +46,8 @@ class TeacherManagementTest {
 
     @Test
     void rejectsDuplicateUsernameAndInvalidBranch() {
-        UserController duplicates = new UserController(users((proxy, method, args) -> method.getName().equals("existsByUsername")), branches(true), encoder, students(false));
-        UserController badBranch = new UserController(users((proxy, method, args) -> false), branches(false), encoder, students(false));
+        UserController duplicates = new UserController(users((proxy, method, args) -> method.getName().equals("existsByUsername")), branches(true), encoder, students(false), "jafar.local");
+        UserController badBranch = new UserController(users((proxy, method, args) -> false), branches(false), encoder, students(false), "jafar.local");
         var request = new UserController.CreateUserRequest("same", "long-password-123", UserRole.QURAN_TEACHER, 4L, "Teacher", null, null);
         assertThrows(ResponseStatusException.class, () -> duplicates.create(request, administrator));
         assertThrows(ResponseStatusException.class, () -> badBranch.create(request, administrator));
@@ -58,7 +59,7 @@ class TeacherManagementTest {
         BranchRepository branchRepository = proxy(BranchRepository.class, (proxy, method, args) ->
                 method.getName().equals("findById") ? Optional.of(inactive) : null);
         UserController controller = new UserController(users((proxy, method, args) -> false), branchRepository,
-                encoder, students(false));
+                encoder, students(false), "jafar.local");
         var request = new UserController.CreateUserRequest("newteacher", "long-password-123", UserRole.QURAN_TEACHER,
                 4L, "Teacher", null, null);
 
@@ -72,8 +73,9 @@ class TeacherManagementTest {
         UserController controller = new UserController(users((proxy, method, args) -> switch (method.getName()) {
             case "findById" -> Optional.of(teacher);
             case "existsByUsernameAndIdNot" -> false;
+            case "existsByEmailIgnoreCaseAndIdNot" -> false;
             default -> null;
-        }), branches(true), encoder, students(true));
+        }), branches(true), encoder, students(true), "jafar.local");
         var request = new UserController.UpdateUserRequest("qteacher", null, UserRole.QURAN_TEACHER,
                 5L, true, "Teacher", null, null);
 
@@ -91,7 +93,7 @@ class TeacherManagementTest {
                 return new PageImpl<AppUser>(List.of(), pageable, 0);
             }
             return null;
-        }), branches(true), encoder, students(false));
+        }), branches(true), encoder, students(false), "jafar.local");
         AppUser manager = new AppUser("manager", "hash", UserRole.BRANCH_MANAGER, 12L);
 
         Page<UserController.UserView> result = controller.searchTeachers(manager, "  Amina ", 88L, false, 1, 20);
@@ -113,7 +115,7 @@ class TeacherManagementTest {
                 return new PageImpl<AppUser>(List.of(), pageable, 0);
             }
             return null;
-        }), branches(true), encoder, students(false));
+        }), branches(true), encoder, students(false), "jafar.local");
         AppUser admin = new AppUser("admin", "hash", UserRole.ADMINISTRATOR, null);
 
         controller.searchTeachers(admin, null, null, null, 0, 10);
@@ -125,7 +127,7 @@ class TeacherManagementTest {
     void profileRouteRejectsNonTeacherAndCrossBranchManagerAccess() throws Exception {
         AppUser teacher = new AppUser("qteacher", "hash", UserRole.QURAN_TEACHER, 4L);
         var id = AppUser.class.getDeclaredField("id"); id.setAccessible(true); id.set(teacher, 7L);
-        UserController controller = new UserController(users((proxy, method, args) -> method.getName().equals("findById") ? Optional.of(teacher) : null), branches(true), encoder, students(false));
+        UserController controller = new UserController(users((proxy, method, args) -> method.getName().equals("findById") ? Optional.of(teacher) : null), branches(true), encoder, students(false), "jafar.local");
         AppUser manager = new AppUser("manager", "hash", UserRole.BRANCH_MANAGER, 8L);
         assertThrows(ResponseStatusException.class, () -> controller.getTeacher(7L, manager));
         AppUser admin = new AppUser("admin", "hash", UserRole.ADMINISTRATOR, null);

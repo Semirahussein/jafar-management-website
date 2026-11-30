@@ -85,6 +85,68 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest());
     }
 
+    // Work email auto-generation: the registering admin/manager never has to
+    // invent an address themselves - GET /api/users/suggest-email proposes one
+    // from the new account's full name (preferred) or username (fallback),
+    // which the real Users-section UI pre-fills into the still-editable field.
+    @Test
+    void suggestEmailGeneratesFirstDotLastFromFullName() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("fullName", "Zelalem Getachew"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("zelalem.getachew@jafar.local"));
+    }
+
+    @Test
+    void suggestEmailFallsBackToUsernameWhenFullNameMissing() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        String username = unique("standaloneuser");
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("username", username))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(username.toLowerCase().replaceAll("[^a-z0-9.]", "") + "@jafar.local"));
+    }
+
+    @Test
+    void suggestEmailAppendsNumberWhenGeneratedAddressAlreadyExists() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("suggest-collision-branch");
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"fullName":"Birtukan Alemu","email":"birtukan.alemu@jafar.local"}
+                                """.formatted(unique("birtukan"), branch.getId())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("fullName", "Birtukan Alemu"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("birtukan.alemu2@jafar.local"));
+    }
+
+    @Test
+    void creatingUserWithDuplicateEmailIsRejected() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("dup-email-branch");
+        String sharedEmail = unique("shared") + "@example.com";
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s"}
+                                """.formatted(unique("first-owner"), branch.getId(), sharedEmail)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s"}
+                                """.formatted(unique("second-owner"), branch.getId(), sharedEmail)))
+                .andExpect(status().isConflict());
+    }
+
     @Test
     void migratesPreviouslyStoredCentralManagerAccountsToAdministrator() {
         AppUser oldAccount = createUser(UserRole.ADMINISTRATOR, null, "Password123456");

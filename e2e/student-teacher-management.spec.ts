@@ -43,6 +43,10 @@ test.describe("Workflow B: Student & teacher management (admin, real UI)", () =>
     await form.getByLabel("Initial password").fill(branchManagerPassword);
     await field(form, "Branch").selectOption({ label: branchName });
     await form.getByLabel("Full name").fill("Workflow B Manager");
+    await form.getByLabel("Full name").blur();
+    // Real backend-generated suggestion (GET /api/users/suggest-email) - still
+    // editable, so the admin can accept it as-is or override it before saving.
+    await expect(form.getByLabel("Work email")).toHaveValue("workflow.manager@jafar.local");
     await form.getByLabel("Work email").fill(`${branchManagerUsername}@example.com`);
     await form.getByRole("button", { name: "Save account" }).click();
     await expect(statusNotice(page)).toContainText(branchManagerUsername + " account created.");

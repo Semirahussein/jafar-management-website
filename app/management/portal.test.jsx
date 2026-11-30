@@ -486,6 +486,12 @@ describe("User account management", () => {
       { method: "POST", match: "/auth/login", handler: () => adminUser },
       ...baseLoggedInRoutes({ user: adminUser, dashboard: adminDashboard(), branches: oneBranch }),
       { method: "POST", match: "/users", handler: () => ({ id: 10, username: "manager2", role: "BRANCH_MANAGER", branchId: 1, active: true }) },
+      { method: "GET", match: /^\/users\/suggest-email/, handler: path => {
+        const params = new URLSearchParams(path.split("?")[1]);
+        const fullName = params.get("fullName");
+        const local = fullName ? fullName.trim().toLowerCase().split(/\s+/).join(".") : (params.get("username") || "user");
+        return { email: `${local}@jafar.local` };
+      } },
     ]);
     createApiClient.mockReturnValue(api);
     const user = await signInAs({ api, username: "admin", password: "admin1234" });
@@ -515,12 +521,36 @@ describe("User account management", () => {
     await user.type(form.getByLabelText("Initial password"), "supersecret123");
     await user.selectOptions(form.getByLabelText("Branch"), "1");
     await user.type(form.getByLabelText("Full name"), "Second Manager");
+    await user.tab();
+    await waitFor(() => expect(form.getByLabelText("Work email")).toHaveValue("second.manager@jafar.local"));
+    await user.clear(form.getByLabelText("Work email"));
     await user.type(form.getByLabelText("Work email"), "manager2@example.com");
     await user.click(form.getByRole("button", { name: "Save account" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("manager2 account created."));
     const createCall = api.calls.find(c => c.method === "POST" && c.path === "/users");
     expect(createCall.options.body).toMatchObject({ username: "manager2", role: "BRANCH_MANAGER", branchId: 1, password: "supersecret123", fullName: "Second Manager", email: "manager2@example.com" });
+  });
+
+  test("leaving the Full name field auto-fills Work email with a suggested address", async () => {
+    const { user, form } = await openAddUserForm();
+
+    await user.type(form.getByLabelText("Full name"), "Second Manager");
+    await user.tab();
+
+    await waitFor(() => expect(form.getByLabelText("Work email")).toHaveValue("second.manager@jafar.local"));
+  });
+
+  test("manually editing Work email first stops the auto-suggestion from overwriting it", async () => {
+    const { user, form } = await openAddUserForm();
+
+    await user.type(form.getByLabelText("Work email"), "custom@mychoice.com");
+    await user.type(form.getByLabelText("Full name"), "Second Manager");
+    await user.tab();
+
+    // Give any in-flight suggestion a tick to (not) resolve, then confirm the typed value held.
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(form.getByLabelText("Work email")).toHaveValue("custom@mychoice.com");
   });
 
   test("switching the role to Administrator hides the branch field and omits branchId from the request", async () => {
@@ -530,11 +560,46 @@ describe("User account management", () => {
     expect(form.queryByLabelText("Branch")).not.toBeInTheDocument();
     await user.type(form.getByLabelText("Username"), "admin2");
     await user.type(form.getByLabelText("Initial password"), "supersecret123");
+    await waitFor(() => expect(form.getByLabelText("Work email")).toHaveValue("admin2@jafar.local"));
+    await user.clear(form.getByLabelText("Work email"));
     await user.type(form.getByLabelText("Work email"), "admin2@example.com");
     await user.click(form.getByRole("button", { name: "Save account" }));
 
     await waitFor(() => expect(api.calls.some(c => c.method === "POST" && c.path === "/users")).toBe(true));
     const createCall = api.calls.find(c => c.method === "POST" && c.path === "/users");
     expect(createCall.options.body).toMatchObject({ username: "admin2", role: "ADMINISTRATOR", branchId: null });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Teacher account management (same auto-suggestion wiring, separate form)
+// ---------------------------------------------------------------------------
+
+describe("Teacher account management", () => {
+  test("leaving the Full name field on the Add Quran teacher form also auto-fills Work email", async () => {
+    const branches = [{ id: 1, name: "Al-Noor Branch", active: true }];
+    const api = makeApi([
+      ...loggedOutRoutes(),
+      { method: "GET", match: "/auth/csrf", handler: () => ({}) },
+      { method: "POST", match: "/auth/login", handler: () => adminUser },
+      ...baseLoggedInRoutes({ user: adminUser, dashboard: adminDashboard(), branches }),
+      { method: "GET", match: /^\/users\/suggest-email/, handler: path => {
+        const params = new URLSearchParams(path.split("?")[1]);
+        const fullName = params.get("fullName");
+        const local = fullName ? fullName.trim().toLowerCase().split(/\s+/).join(".") : (params.get("username") || "user");
+        return { email: `${local}@jafar.local` };
+      } },
+    ]);
+    createApiClient.mockReturnValue(api);
+    const user = await signInAs({ api, username: "admin", password: "admin1234" });
+    await user.click(screen.getByRole("button", { name: "Teachers" }));
+    await screen.findByRole("heading", { name: "Teachers", level: 1 });
+    await user.click(screen.getByRole("button", { name: "Add Quran teacher" }));
+    const form = within(screen.getByRole("heading", { name: "Create Quran teacher" }).closest("form"));
+
+    await user.type(form.getByLabelText("Full name"), "Amina Yusuf");
+    await user.tab();
+
+    await waitFor(() => expect(form.getByLabelText("Work email")).toHaveValue("amina.yusuf@jafar.local"));
   });
 });
