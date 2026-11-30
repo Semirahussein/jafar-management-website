@@ -15,6 +15,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsername(String username);
     boolean existsByUsername(String username);
     boolean existsByUsernameAndIdNot(String username, Long id);
+    boolean existsByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
     boolean existsByBranchId(Long branchId);
     long countByRoleAndActiveTrue(UserRole role);
     long countByRoleAndBranchIdAndActiveTrue(UserRole role, Long branchId);

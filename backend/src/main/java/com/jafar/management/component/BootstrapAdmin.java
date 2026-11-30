@@ -20,14 +20,17 @@ public class BootstrapAdmin implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String username;
     private final String password;
+    private final String email;
 
     public BootstrapAdmin(AppUserRepository users, PasswordEncoder passwordEncoder,
                           @Value("${app.bootstrap-admin.username:}") String username,
-                          @Value("${app.bootstrap-admin.password:}") String password) {
+                          @Value("${app.bootstrap-admin.password:}") String password,
+                          @Value("${app.bootstrap-admin.email:}") String email) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.username = username;
         this.password = password;
+        this.email = email;
     }
 
     @Override
@@ -38,6 +41,7 @@ public class BootstrapAdmin implements ApplicationRunner {
         }
         String cleanUsername = username.trim();
         String cleanPassword = password.trim();
+        String cleanEmail = StringUtils.hasText(email) ? email.trim() : cleanUsername + "@jafar.local";
 
         log.info("[BootstrapAdmin] Initializing bootstrap admin user: '{}'", cleanUsername);
 
@@ -52,11 +56,14 @@ public class BootstrapAdmin implements ApplicationRunner {
                 existing.setPasswordHash(passwordEncoder.encode(cleanPassword));
                 existing.setActive(true);
                 existing.setRole(UserRole.ADMINISTRATOR);
+                if (!StringUtils.hasText(existing.getEmail())) existing.setEmail(cleanEmail);
                 users.save(existing);
                 log.info("[BootstrapAdmin] Updated and synchronized credentials for admin user '{}'", cleanUsername);
             },
             () -> {
-                AppUser created = users.save(new AppUser(cleanUsername, passwordEncoder.encode(cleanPassword), UserRole.ADMINISTRATOR, null));
+                AppUser admin = new AppUser(cleanUsername, passwordEncoder.encode(cleanPassword), UserRole.ADMINISTRATOR, null);
+                admin.setEmail(cleanEmail);
+                AppUser created = users.save(admin);
                 log.info("[BootstrapAdmin] Created new bootstrap admin user '{}' (id: {})", cleanUsername, created.getId());
             }
         );

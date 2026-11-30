@@ -1,6 +1,8 @@
 package com.jafar.management.controller;
 
 import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -12,6 +14,7 @@ import com.jafar.management.repository.AppUserRepository;
 import com.jafar.management.repository.BranchRepository;
 import com.jafar.management.repository.StudentRepository;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -37,13 +40,15 @@ public class UserController {
     private final BranchRepository branches;
     private final PasswordEncoder passwordEncoder;
     private final StudentRepository students;
+    private final String emailDomain;
 
     public UserController(AppUserRepository users, BranchRepository branches, PasswordEncoder passwordEncoder,
-            StudentRepository students) {
+            StudentRepository students, @Value("${app.email-domain:jafar.local}") String emailDomain) {
         this.users = users;
         this.branches = branches;
         this.passwordEncoder = passwordEncoder;
         this.students = students;
+        this.emailDomain = emailDomain;
     }
 
     @GetMapping
@@ -61,6 +66,26 @@ public class UserController {
         if (page < 0 || size < 1 || size > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be non-negative and size must be between 1 and 100");
         return users.searchUsers(role, active, q == null || q.isBlank() ? null : q.trim(),
                 PageRequest.of(page, size, Sort.by("username").ascending().and(Sort.by("id")))).map(UserView::from);
+    }
+
+    /**
+     * Suggests a unique work email for a new account from its full name (preferred,
+     * "firstname.lastname" style) or username (fallback), so the registering
+     * administrator/manager never has to invent one - they can still edit it
+     * before submitting. Not persisted here; just a suggestion.
+     */
+    @GetMapping("/suggest-email")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BRANCH_MANAGER')")
+    public Map<String, String> suggestEmail(@RequestParam(required = false) String fullName,
+            @RequestParam(required = false) String username) {
+        String localPart = generateEmailLocalPart(fullName, username);
+        String candidate = localPart;
+        int suffix = 1;
+        while (users.existsByEmailIgnoreCase(candidate + "@" + emailDomain)) {
+            suffix++;
+            candidate = localPart + suffix;
+        }
+        return Map.of("email", candidate + "@" + emailDomain);
     }
 
     @GetMapping("/teachers")
@@ -117,6 +142,9 @@ public class UserController {
         if (users.existsByUsername(request.username())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already in use");
         }
+        if (users.existsByEmailIgnoreCase(request.email())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+        }
         ensureCanManageAccount(requester, null, request.role());
         validateRoleAndBranch(request.role(), request.branchId(), false);
         if (requester.getRole() == UserRole.BRANCH_MANAGER
@@ -146,6 +174,9 @@ public class UserController {
         }
         if (users.existsByUsernameAndIdNot(request.username(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already in use");
+        }
+        if (users.existsByEmailIgnoreCaseAndIdNot(request.email(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
         }
         boolean retainingBranch = user.getRole() == request.role()
                 && java.util.Objects.equals(user.getBranchId(), request.branchId());
@@ -222,15 +253,33 @@ public class UserController {
     }
     private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
 
+    private String generateEmailLocalPart(String fullName, String username) {
+        String base = null;
+        if (fullName != null && !fullName.isBlank()) {
+            String[] parts = fullName.trim().toLowerCase().replaceAll("[^a-z\\s]", "").trim().split("\\s+");
+            if (parts.length >= 2 && !parts[0].isBlank() && !parts[parts.length - 1].isBlank()) {
+                base = parts[0] + "." + parts[parts.length - 1];
+            } else if (parts.length == 1 && !parts[0].isBlank()) {
+                base = parts[0];
+            }
+        }
+        if (base == null || base.isBlank()) {
+            if (username != null && !username.isBlank()) {
+                base = username.trim().toLowerCase().replaceAll("[^a-z0-9.]", "");
+            }
+        }
+        return base == null || base.isBlank() ? "user" : base;
+    }
+
     public record CreateUserRequest(@NotBlank @Size(max = 80) String username,
                                     @NotBlank @Size(min = 12, max = 100) String password,
                                     @NotNull UserRole role, Long branchId, @Size(max = 150) String fullName,
-                                    @Size(max = 254) String email, @Size(max = 30) String phone) {}
+                                    @NotBlank @Email @Size(max = 254) String email, @Size(max = 30) String phone) {}
 
     public record UpdateUserRequest(@NotBlank @Size(max = 80) String username,
                                     @Size(min = 12, max = 100) String password,
                                     @NotNull UserRole role, Long branchId, @NotNull Boolean active,
-                                    @Size(max = 150) String fullName, @Size(max = 254) String email, @Size(max = 30) String phone) {}
+                                    @Size(max = 150) String fullName, @NotBlank @Email @Size(max = 254) String email, @Size(max = 30) String phone) {}
 
     public record UserView(Long id, String username, UserRole role, Long branchId, boolean active,
                            String fullName, String email, String phone) {

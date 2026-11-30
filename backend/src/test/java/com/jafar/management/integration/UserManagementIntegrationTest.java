@@ -30,8 +30,8 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"BRANCH_MANAGER","branchId":%d}
-                                """.formatted(username, branch.getId())))
+                                {"username":"%s","password":"Password123456","role":"BRANCH_MANAGER","branchId":%d,"email":"%s@example.com"}
+                                """.formatted(username, branch.getId(), username)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("BRANCH_MANAGER"))
                 .andExpect(jsonPath("$.active").value(true));
@@ -51,11 +51,100 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d}
-                                """.formatted(username, branch.getId())))
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s@example.com"}
+                                """.formatted(username, branch.getId(), username)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("QURAN_TEACHER"))
                 .andExpect(jsonPath("$.branchId").value(branch.getId()));
+    }
+
+    // Email is now a required, validated field for every account.
+    @Test
+    void creatingUserWithoutEmailFailsValidation() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("user-no-email-branch");
+
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d}
+                                """.formatted(unique("no-email-user"), branch.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void creatingUserWithMalformedEmailFailsValidation() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("user-bad-email-branch");
+
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"not-an-email"}
+                                """.formatted(unique("bad-email-user"), branch.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    // Work email auto-generation: the registering admin/manager never has to
+    // invent an address themselves - GET /api/users/suggest-email proposes one
+    // from the new account's full name (preferred) or username (fallback),
+    // which the real Users-section UI pre-fills into the still-editable field.
+    @Test
+    void suggestEmailGeneratesFirstDotLastFromFullName() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("fullName", "Zelalem Getachew"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("zelalem.getachew@jafar.local"));
+    }
+
+    @Test
+    void suggestEmailFallsBackToUsernameWhenFullNameMissing() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        String username = unique("standaloneuser");
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("username", username))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(username.toLowerCase().replaceAll("[^a-z0-9.]", "") + "@jafar.local"));
+    }
+
+    @Test
+    void suggestEmailAppendsNumberWhenGeneratedAddressAlreadyExists() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("suggest-collision-branch");
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"fullName":"Birtukan Alemu","email":"birtukan.alemu@jafar.local"}
+                                """.formatted(unique("birtukan"), branch.getId())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/suggest-email").session(admin.session())
+                        .param("fullName", "Birtukan Alemu"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("birtukan.alemu2@jafar.local"));
+    }
+
+    @Test
+    void creatingUserWithDuplicateEmailIsRejected() throws Exception {
+        LoggedInUser admin = loginAsNewUser(UserRole.ADMINISTRATOR, null);
+        Branch branch = createBranch("dup-email-branch");
+        String sharedEmail = unique("shared") + "@example.com";
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s"}
+                                """.formatted(unique("first-owner"), branch.getId(), sharedEmail)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s"}
+                                """.formatted(unique("second-owner"), branch.getId(), sharedEmail)))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -109,7 +198,7 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/users").session(admin.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER"}
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","email":"duplicate-check@example.com"}
                                 """.formatted(existing.getUsername())))
                 .andExpect(status().isConflict());
     }
@@ -167,8 +256,8 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
                         .put("/api/users/" + teacher.getId()).session(manager.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","role":"QURAN_TEACHER","branchId":%d,"active":true,"fullName":"Updated Name"}
-                                """.formatted(teacher.getUsername(), branch.getId())))
+                                {"username":"%s","role":"QURAN_TEACHER","branchId":%d,"active":true,"fullName":"Updated Name","email":"%s@example.com"}
+                                """.formatted(teacher.getUsername(), branch.getId(), teacher.getUsername())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Updated Name"));
     }
@@ -183,15 +272,15 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/users").session(manager.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d}
-                                """.formatted(teacherUsername, own.getId())))
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"%s@example.com"}
+                                """.formatted(teacherUsername, own.getId(), teacherUsername)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.branchId").value(own.getId()));
 
         mockMvc.perform(post("/api/users").session(manager.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d}
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"outside@example.com"}
                                 """.formatted(unique("teacher-outside-branch"), other.getId())))
                 .andExpect(status().isForbidden());
 
@@ -209,15 +298,15 @@ class UserManagementIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/users").session(manager.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"BRANCH_MANAGER","branchId":%d}
-                                """.formatted(username, branch.getId())))
+                                {"username":"%s","password":"Password123456","role":"BRANCH_MANAGER","branchId":%d,"email":"%s@example.com"}
+                                """.formatted(username, branch.getId(), username)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("BRANCH_MANAGER"));
 
         mockMvc.perform(post("/api/users").session(manager.session()).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d}
+                                {"username":"%s","password":"Password123456","role":"QURAN_TEACHER","branchId":%d,"email":"central-created-teacher@example.com"}
                                 """.formatted(unique("central-created-teacher"), branch.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("QURAN_TEACHER"));

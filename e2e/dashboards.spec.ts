@@ -36,7 +36,7 @@ test.describe("Workflow F: Dashboards", () => {
         role: "BRANCH_MANAGER",
         branchId: branch.id,
         fullName: "F Manager",
-        email: "",
+        email: `${managerUsername}@example.com`,
         phone: "",
       }),
       "create F manager"
@@ -51,7 +51,7 @@ test.describe("Workflow F: Dashboards", () => {
         role: "QURAN_TEACHER",
         branchId: branch.id,
         fullName: "F Teacher",
-        email: "",
+        email: `${teacherUsername}@example.com`,
         phone: "",
       }),
       "create F teacher"
@@ -126,7 +126,7 @@ test.describe("Workflow F: Dashboards", () => {
         role: "BRANCH_MANAGER",
         branchId: branch.id,
         fullName: "F Empty Manager",
-        email: "",
+        email: `${managerUsername}@example.com`,
         phone: "",
       }),
       "create empty-branch manager"
