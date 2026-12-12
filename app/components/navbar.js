@@ -121,7 +121,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/apply"
+            href="/management/login"
             className="mobile-apply"
             onClick={() => setMenuOpen(false)}
           >
