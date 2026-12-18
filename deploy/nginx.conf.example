@@ -2,16 +2,24 @@
 #
 # Copy to deploy/nginx.conf, replace <YOUR_DOMAIN> everywhere below with the
 # real domain, then obtain a certificate before enabling the HTTPS server
-# block (the HTTP block below only needs to work for the ACME challenge
+# blocks (the HTTP block below only needs to work for the ACME challenge
 # until a certificate exists):
 #
 #   docker compose run --rm --entrypoint "certbot certonly --webroot \
-#     -w /var/www/certbot -d <YOUR_DOMAIN> -d www.<YOUR_DOMAIN>" certbot
+#     -w /var/www/certbot -d <YOUR_DOMAIN> -d www.<YOUR_DOMAIN> \
+#     -d api.<YOUR_DOMAIN>" certbot
 #
 # (a one-off `certbot/certbot` container mounting the same certbot_www /
 # certbot_etc volumes — add it to docker-compose.yml when you're ready to
 # issue a certificate; it is not included by default since it needs a real
 # domain pointed at this server first.)
+#
+# api.<YOUR_DOMAIN> proxies straight to the backend container. The website
+# itself never uses it — its /api/* calls stay same-origin through the
+# frontend's own rewrite (next.config.mjs). This exists for a direct,
+# cross-origin client with no same-origin proxy of its own, i.e. the future
+# staff mobile app; CORS for it is already configured on the backend via
+# APP_CORS_ALLOWED_ORIGINS.
 #
 # Renewal: certbot writes a 90-day certificate; schedule `certbot renew`
 # (e.g. a host cron calling `docker compose run --rm certbot renew`) and
@@ -21,7 +29,7 @@
 
 server {
     listen 80;
-    server_name <YOUR_DOMAIN> www.<YOUR_DOMAIN>;
+    server_name <YOUR_DOMAIN> www.<YOUR_DOMAIN> api.<YOUR_DOMAIN>;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -46,6 +54,22 @@ server {
     # reach the frontend container here.
     location / {
         proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name api.<YOUR_DOMAIN>;
+
+    ssl_certificate     /etc/letsencrypt/live/<YOUR_DOMAIN>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<YOUR_DOMAIN>/privkey.pem;
+
+    location / {
+        proxy_pass http://backend:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

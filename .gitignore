@@ -56,3 +56,6 @@ backend/.env
 
 # backup output
 deploy/backups/
+
+# environment-specific, generated from deploy/nginx.conf.example
+deploy/nginx.conf
