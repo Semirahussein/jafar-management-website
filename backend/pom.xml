@@ -85,14 +85,17 @@
 
         <!-- In-memory database for integration/persistence tests, and for the disposable
              "e2e" runtime profile (application-e2e.properties) used by Playwright E2E runs.
-             Scope is "runtime" (not "test") so it is also present when the app is started
-             normally (mvn spring-boot:run / the packaged jar) with -Dspring-boot.run.profiles=e2e
-             or SPRING_PROFILES_ACTIVE=e2e; it is otherwise unused since the default profile's
-             datasource is MySQL. -->
+             Scope is "test": the packaged production JAR (and the Docker image built from
+             it) must never contain H2, so a stray SPRING_PROFILES_ACTIVE=e2e in production
+             fails to boot (missing driver) instead of silently running against a throwaway
+             in-memory database. E2E runs via `mvn spring-boot:run` with
+             -Dspring-boot.run.useTestClasspath=true (see playwright.config.ts), which puts
+             the test classpath - including this dependency - on the running app's classpath
+             without it ever being part of the packaged artifact. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!-- Spring Security test support (SecurityMockMvcRequestPostProcessors, etc.) -->

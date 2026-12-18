@@ -129,7 +129,7 @@ The frontend starts at **`http://localhost:3000`**.
 | `POST` | `/api/auth/logout` | End session | Authenticated |
 | `GET / POST` | `/api/branches` | List / Create branches | Authenticated / Admin |
 | `GET / PUT / DELETE` | `/api/branches/{id}` | Get / Update / Delete branch | Scoped / Admin, Manager / Admin |
-| `GET / POST` | `/api/users` | List / Create users | Admin |
+| `GET / POST` | `/api/users` | List / Create users | Admin / Admin, Branch Manager (managers limited to creating Quran Teachers in their own branch) |
 | `GET` | `/api/users/teachers` | List active teachers, scoped to a manager's branch | Admin, Branch Manager |
 | `GET` | `/api/users/teachers/search` | Search, filter, and paginate teacher profiles | Admin, Branch Manager |
 | `GET` | `/api/users/teachers/{id}` | View teacher profile, branch scoped for managers | Admin, Branch Manager |
@@ -137,12 +137,10 @@ The frontend starts at **`http://localhost:3000`**.
 | `PUT` | `/api/student-attendance/{id}` | Update status and remarks | Authorized branch or assigned teacher |
 | `GET / POST` | `/api/teacher-attendance` | Search / Record teacher attendance | Admin, Branch Manager |
 | `PUT` | `/api/teacher-attendance/{id}` | Update status and remarks | Admin, Branch Manager (branch scoped) |
-| `GET / PUT / DELETE` | `/api/users/{id}` | Get / Update / Disable user | Admin |
+| `GET / PUT / DELETE` | `/api/users/{id}` | Get / Update / Disable user | Admin / Admin, Branch Manager (managers limited to Quran Teachers in their own branch) / same |
 | `GET / POST` | `/api/students` | List / Register students | Scoped / Admin, Manager |
 | `GET` | `/api/students/search` | Search and paginate by name, student number, guardian, branch, and teacher | Scoped |
 | `GET / PUT / DELETE` | `/api/students/{id}` | Get / Update / Delete student | Scoped / Admin, Manager |
-| `GET / POST` | `/api/student-attendance` | View / Record student attendance | Scoped / Teacher, Manager, Admin |
-| `GET / POST` | `/api/teacher-attendance` | View / Record teacher attendance | Admin, Branch Manager |
 | `GET / POST` | `/api/quran-progress` | View / Record Quran progress; GET filters by student, teacher, branch, date range, Surah, and activity | Scoped / Teacher, Manager, Admin |
 | `GET / POST` | `/api/reports` | View / Draft reports | Scoped / All |
 | `PUT` | `/api/reports/{id}/submit` | Submit draft report | Author |

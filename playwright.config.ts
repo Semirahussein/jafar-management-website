@@ -37,7 +37,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "mvn -o spring-boot:run -Dspring-boot.run.profiles=e2e",
+      command: "mvn -o spring-boot:run -Dspring-boot.run.profiles=e2e -Dspring-boot.run.useTestClasspath=true",
       cwd: "backend",
       url: `http://localhost:${BACKEND_PORT}/api/health`,
       reuseExistingServer: false,
