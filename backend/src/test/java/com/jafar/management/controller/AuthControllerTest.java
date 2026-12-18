@@ -1,5 +1,6 @@
 package com.jafar.management.controller;
 
+import com.jafar.management.config.JwtService;
 import com.jafar.management.dto.enums.UserRole;
 import com.jafar.management.model.AppUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -131,8 +132,11 @@ class AuthControllerTest {
         assertEquals(1, csrfTokenRepository.clearedTokens);
     }
 
+    private static final JwtService jwtService =
+            new JwtService("unit-test-jwt-secret-not-for-production-use-0123456789", 30);
+
     private AuthController controller(AuthenticationManager manager) {
-        return new AuthController(manager, contextRepository, rememberMeServices, csrfTokenRepository);
+        return new AuthController(manager, contextRepository, rememberMeServices, csrfTokenRepository, jwtService);
     }
 
     private static final class RecordingContextRepository implements SecurityContextRepository {

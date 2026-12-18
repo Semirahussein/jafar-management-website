@@ -1,5 +1,6 @@
 package com.jafar.management.controller;
 
+import com.jafar.management.config.JwtService;
 import com.jafar.management.dto.enums.UserRole;
 import com.jafar.management.model.AppUser;
 import jakarta.validation.Valid;
@@ -35,13 +36,16 @@ public class AuthController {
     private final SecurityContextRepository contextRepository;
     private final TokenBasedRememberMeServices rememberMeServices;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final JwtService jwtService;
 
     public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contextRepository,
-                          TokenBasedRememberMeServices rememberMeServices, CsrfTokenRepository csrfTokenRepository) {
+                          TokenBasedRememberMeServices rememberMeServices, CsrfTokenRepository csrfTokenRepository,
+                          JwtService jwtService) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
         this.rememberMeServices = rememberMeServices;
         this.csrfTokenRepository = csrfTokenRepository;
+        this.jwtService = jwtService;
     }
 
     public record LoginRequest(@NotBlank String username, @NotBlank String password, boolean rememberMe) {}
@@ -51,6 +55,7 @@ public class AuthController {
                     user.getBranchIds().stream().sorted().toList());
         }
     }
+    public record MobileLoginResponse(String token, SessionUser user) {}
 
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) {
@@ -85,6 +90,27 @@ public class AuthController {
         } catch (AuthenticationException exception) {
             SecurityContextHolder.clearContext();
             rememberMeServices.loginFail(servletRequest, servletResponse);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "The username or password is incorrect."));
+        }
+    }
+
+    // No session rotation, no contextRepository.saveContext, no remember-me calls -
+    // a stateless sibling of /login for the native mobile client. GET /auth/me and
+    // every existing @PreAuthorize check are reused as-is for mobile requests, since
+    // JwtAuthenticationFilter sets the same AppUser principal the session path does.
+    @PostMapping("/mobile-login")
+    public ResponseEntity<?> mobileLogin(@Valid @RequestBody LoginRequest request) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.username().trim(), request.password()));
+            AppUser user = (AppUser) authentication.getPrincipal();
+            String token = jwtService.generateToken(user);
+            return ResponseEntity.ok(new MobileLoginResponse(token, SessionUser.from(user)));
+        } catch (AuthenticationServiceException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("message", "Authentication is temporarily unavailable. Try again shortly."));
+        } catch (DisabledException exception) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "This account is inactive. Contact an administrator."));
+        } catch (AuthenticationException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "The username or password is incorrect."));
         }
     }

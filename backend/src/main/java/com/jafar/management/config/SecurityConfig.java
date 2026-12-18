@@ -16,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -110,21 +111,34 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository,
             CsrfTokenRepository csrfTokenRepository, TokenBasedRememberMeServices rememberMeServices,
-            CorsConfigurationSource corsConfigurationSource) throws Exception {
+            CorsConfigurationSource corsConfigurationSource, JwtAuthenticationFilter jwtAuthenticationFilter)
+            throws Exception {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // CSRF protection only makes sense for ambient, cookie-carried
+                        // auth - a Bearer-authenticated (or attempting-to-be) mobile
+                        // request has no cookie a forged cross-site form could ride on,
+                        // so it's exempted here rather than worked around. The
+                        // cookie-session path is completely unaffected.
+                        .ignoringRequestMatchers(request -> {
+                            String auth = request.getHeader("Authorization");
+                            return (auth != null && auth.startsWith("Bearer "))
+                                    || "/api/auth/mobile-login".equals(request.getRequestURI());
+                        }))
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login", "/api/auth/mobile-login")
+                        .permitAll()
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .rememberMe(remember -> remember.rememberMeServices(rememberMeServices))
                 .requestCache(cache -> cache.disable())
+                .addFilterAfter(jwtAuthenticationFilter, SecurityContextHolderFilter.class)
                 .build();
     }
 }
