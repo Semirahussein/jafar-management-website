@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -50,7 +51,10 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-logo">
-        <Link href={localizedHref("/")}>{labels.brand}</Link>
+        <Link href={localizedHref("/")}>
+          <Image src="/branding/logo.png" alt={labels.brand} width={40} height={40} priority />
+          <span>{labels.brand}</span>
+        </Link>
       </div>
 
       <div className="navbar-links">
