@@ -89,6 +89,17 @@ services:
       - certbot_www:/var/www/certbot:ro
       - certbot_etc:/etc/letsencrypt:ro
 
+  # Not run automatically - this only exists to be invoked on demand, e.g.:
+  #   docker compose run --rm --entrypoint "certbot certonly --webroot \
+  #     -w /var/www/certbot -d jaiferutoyar.com -d www.jaiferutoyar.com \
+  #     -d api.jaiferutoyar.com" certbot
+  # and later for renewal: docker compose run --rm certbot renew
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_etc:/etc/letsencrypt
+
 volumes:
   mysql_data:
   certbot_www:
