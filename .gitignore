@@ -53,3 +53,6 @@ next-env.d.ts
 # backend
 backend/target/
 backend/.env
+
+# backup output
+deploy/backups/

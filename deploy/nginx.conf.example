@@ -1,0 +1,54 @@
+# Template reverse proxy for the Compose setup in docker-compose.yml.
+#
+# Copy to deploy/nginx.conf, replace <YOUR_DOMAIN> everywhere below with the
+# real domain, then obtain a certificate before enabling the HTTPS server
+# block (the HTTP block below only needs to work for the ACME challenge
+# until a certificate exists):
+#
+#   docker compose run --rm --entrypoint "certbot certonly --webroot \
+#     -w /var/www/certbot -d <YOUR_DOMAIN> -d www.<YOUR_DOMAIN>" certbot
+#
+# (a one-off `certbot/certbot` container mounting the same certbot_www /
+# certbot_etc volumes — add it to docker-compose.yml when you're ready to
+# issue a certificate; it is not included by default since it needs a real
+# domain pointed at this server first.)
+#
+# Renewal: certbot writes a 90-day certificate; schedule `certbot renew`
+# (e.g. a host cron calling `docker compose run --rm certbot renew`) and
+# reload nginx afterwards. Not configured here — set it up once the first
+# certificate exists, and verify a renewal actually succeeds before relying
+# on it.
+
+server {
+    listen 80;
+    server_name <YOUR_DOMAIN> www.<YOUR_DOMAIN>;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Before a certificate exists, comment out this redirect so plain HTTP
+    # still serves the site (and the ACME challenge above keeps working).
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name <YOUR_DOMAIN> www.<YOUR_DOMAIN>;
+
+    ssl_certificate     /etc/letsencrypt/live/<YOUR_DOMAIN>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<YOUR_DOMAIN>/privkey.pem;
+
+    # Next.js frontend — same-origin /api/* rewrite inside the app still
+    # does the browser-facing proxying to the backend; nginx only needs to
+    # reach the frontend container here.
+    location / {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
