@@ -64,13 +64,14 @@ services:
       - "8080"
 
   frontend:
-    build: .
+    build:
+      context: .
+      args:
+        BACKEND_URL: http://backend:8080
     restart: unless-stopped
     logging: *default-logging
     depends_on:
       - backend
-    environment:
-      BACKEND_URL: http://backend:8080
     expose:
       - "3000"
 

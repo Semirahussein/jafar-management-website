@@ -11,6 +11,13 @@ FROM node:20-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# next.config.mjs's rewrites() resolves BACKEND_URL once, when this build step runs -
+# not at container startup - so it must be supplied here as a build arg, not only as a
+# runtime `environment:` entry in docker-compose.yml (which has no effect on this value
+# once the image is built). Default matches the Compose service name for this project's
+# own topology; override via --build-arg BACKEND_URL=... for a different one.
+ARG BACKEND_URL=http://backend:8080
+ENV BACKEND_URL=$BACKEND_URL
 RUN npm run build
 
 FROM node:20-slim AS runtime
