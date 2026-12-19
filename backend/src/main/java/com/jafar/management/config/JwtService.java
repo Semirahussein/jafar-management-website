@@ -44,6 +44,8 @@ public class JwtService {
         this.expirationMillis = Duration.ofDays(expirationDays).toMillis();
     }
 
+    public record TokenClaims(String username, int tokenVersion) {}
+
     public String generateToken(AppUser user) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMillis);
@@ -52,6 +54,7 @@ public class JwtService {
                 .claim("userId", user.getId())
                 .claim("role", user.getRole().name())
                 .claim("branchId", user.getBranchId())
+                .claim("tv", user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(key)
@@ -59,10 +62,11 @@ public class JwtService {
     }
 
     /** Empty on any invalid, malformed, or expired token - never throws. */
-    public Optional<String> extractUsername(String token) {
+    public Optional<TokenClaims> parseToken(String token) {
         try {
             Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            return Optional.ofNullable(claims.getSubject());
+            Integer tokenVersion = claims.get("tv", Integer.class);
+            return Optional.of(new TokenClaims(claims.getSubject(), tokenVersion == null ? 0 : tokenVersion));
         } catch (JwtException | IllegalArgumentException exception) {
             return Optional.empty();
         }

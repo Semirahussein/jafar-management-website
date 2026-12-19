@@ -49,6 +49,13 @@ public class AppUser implements UserDetails {
     @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean active = true;
 
+    // Bumped on every successful password change; a mobile JWT carries the value it
+    // was issued with, so any previously-issued token for this user stops working
+    // the moment it no longer matches (see JwtAuthenticationFilter). Never exposed
+    // via SessionUser or any other response DTO.
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int tokenVersion = 0;
+
     protected AppUser() {}
 
     public AppUser(String username, String passwordHash, UserRole role, Long branchId) {
@@ -73,6 +80,7 @@ public class AppUser implements UserDetails {
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
     public boolean isActive() { return active; }
+    public int getTokenVersion() { return tokenVersion; }
     public void setUsername(String username) { this.username = username; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setRole(UserRole role) { this.role = role; }
@@ -81,6 +89,7 @@ public class AppUser implements UserDetails {
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
     public void setActive(boolean active) { this.active = active; }
+    public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
 
     @Override @JsonIgnore
     public String getPassword() { return passwordHash; }

@@ -3,6 +3,8 @@ package com.jafar.management.controller;
 import com.jafar.management.config.JwtService;
 import com.jafar.management.dto.enums.UserRole;
 import com.jafar.management.model.AppUser;
+import com.jafar.management.repository.AppUserRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
@@ -134,9 +136,14 @@ class AuthControllerTest {
 
     private static final JwtService jwtService =
             new JwtService("unit-test-jwt-secret-not-for-production-use-0123456789", 30);
+    // Not exercised by any test in this file (none of them call changePassword) -
+    // a mock is enough just to satisfy the constructor.
+    private static final AppUserRepository userRepository = org.mockito.Mockito.mock(AppUserRepository.class);
+    private static final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private AuthController controller(AuthenticationManager manager) {
-        return new AuthController(manager, contextRepository, rememberMeServices, csrfTokenRepository, jwtService);
+        return new AuthController(manager, contextRepository, rememberMeServices, csrfTokenRepository, jwtService,
+                userRepository, passwordEncoder);
     }
 
     private static final class RecordingContextRepository implements SecurityContextRepository {

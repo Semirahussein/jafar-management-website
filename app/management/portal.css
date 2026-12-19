@@ -8,3 +8,9 @@
 .report-history{display:grid;gap:10px;padding-left:22px;color:#43564a}
 .report-history li span{display:block;margin-top:3px;color:#6b796f;font-size:12px}
 @media(max-width:800px){.portal-form-grid .wide-field,.portal-form-hint{grid-column:1}}
+.portal-sidebar-foot-actions{display:flex;gap:6px}
+.portal-form-grid .password-input{position:relative}
+.portal-form-grid .password-input input{padding-right:70px}
+.portal-form-grid .show-password{position:absolute;top:50%;right:12px;transform:translateY(-50%);border:none;padding:4px 6px;background:transparent;color:#176238;font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer;z-index:2}
+.portal-form-grid .show-password:hover{color:#f59e0b}
+.portal-form-grid .show-password:focus{outline:none}

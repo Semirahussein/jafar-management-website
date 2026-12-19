@@ -44,15 +44,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        Optional<String> username = jwtService.extractUsername(header.substring(BEARER_PREFIX.length()));
-        if (username.isPresent()) {
+        Optional<JwtService.TokenClaims> claims = jwtService.parseToken(header.substring(BEARER_PREFIX.length()));
+        if (claims.isPresent()) {
             try {
-                AppUser user = (AppUser) userDetailsService.loadUserByUsername(username.get());
-                // The session path gets this check for free via DaoAuthenticationProvider
-                // on every login; the JWT path bypasses that, so a deactivated staff
-                // member's outstanding token must be rejected explicitly here, or it
-                // would keep working until natural expiry.
-                if (user.isEnabled()) {
+                AppUser user = (AppUser) userDetailsService.loadUserByUsername(claims.get().username());
+                // isEnabled(): the session path gets this check for free via
+                // DaoAuthenticationProvider on every login; the JWT path bypasses that,
+                // so a deactivated staff member's outstanding token must be rejected
+                // explicitly here, or it would keep working until natural expiry.
+                // tokenVersion: bumped on every password change, so a token issued
+                // before the change carries a now-stale value and is rejected too.
+                if (user.isEnabled() && user.getTokenVersion() == claims.get().tokenVersion()) {
                     SecurityContext context = SecurityContextHolder.createEmptyContext();
                     context.setAuthentication(
                             UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));

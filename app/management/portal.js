@@ -81,6 +81,10 @@ export default function ManagementPortal() {
   const [userFilter, setUserFilter] = useState({ q: "", role: "", active: "", page: 0, size: 20 });
   const [userPage, setUserPage] = useState({ totalElements: 0, totalPages: 0, number: 0 });
   const [showResetInfo, setShowResetInfo] = useState(false);
+  const [changePasswordForm, setChangePasswordForm] = useState(null);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const isAdmin = user?.role === "ADMINISTRATOR";
   const isGlobalViewer = isAdmin;
   const isManager = user?.role === "BRANCH_MANAGER";
@@ -479,6 +483,17 @@ export default function ManagementPortal() {
     } catch (e) { setError(e.message); }
   }
 
+  async function saveChangePassword(event) {
+    event.preventDefault(); setSaving(true); setError(""); setNotice("");
+    try {
+      await api("/auth/change-password", { method: "PUT", body: changePasswordForm });
+      setChangePasswordForm(null);
+      setShowCurrentPassword(false); setShowNewPassword(false); setShowConfirmPassword(false);
+      setNotice("Password changed.");
+    } catch (e) { setError(e.message); }
+    finally { setSaving(false); }
+  }
+
   async function saveStudent(event) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     const { id, ...payload } = studentForm;
@@ -676,9 +691,44 @@ export default function ManagementPortal() {
 
   return <main className="portal-shell"><aside className="portal-sidebar"><Link className="portal-brand" href="/">☪ JAFAR<span>Management</span></Link>
     <p className="portal-label">WORKSPACE</p>{nav.map(item => <button key={item} className={section === item ? "selected" : ""} onClick={() => { setSection(item); setError(""); setNotice(""); if (item === "Dashboard") refreshDashboard(); if (item === "Student Attendance") loadStudentAttendance(); if (item === "Quran Progress") loadQuranProgress(); if (item === "Teacher Attendance") { loadTeacherAttendance(); loadTeachers({ ...initialTeacherQuery, active: "true" }); } if (item === "Branches") loadBranches(); if (item === "Reports") loadReports(); if (item === "Notifications") loadNotifications(); }}>{item}</button>)}
-    <div className="portal-sidebar-foot"><span>{user.username}</span><button onClick={signOut}>Sign out</button></div>
+    <div className="portal-sidebar-foot"><span>{user.username}</span><div className="portal-sidebar-foot-actions"><button onClick={() => setChangePasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" })}>Change password</button><button onClick={signOut}>Sign out</button></div></div>
   </aside><section className="portal-main"><header className="portal-header"><div><p className="portal-eyebrow">MANAGEMENT PORTAL</p><h1>{section}</h1></div><button className="secondary" onClick={() => section === "Quran Progress" ? loadQuranProgress() : section === "Reports" ? loadReports() : section === "Notifications" ? loadNotifications() : section === "Branches" ? loadBranches() : section === "Dashboard" ? refreshDashboard() : load(api, studentQuery)} disabled={section === "Quran Progress" ? progressLoading : loading}>{(section === "Quran Progress" ? progressLoading : loading) ? "Refreshing…" : "Refresh data"}</button></header>
     {error && <div className="portal-alert error" role="alert">{error}</div>}{notice && <div className="portal-alert success" role="status">{notice}</div>}
+    {changePasswordForm && <form className="portal-form-grid" onSubmit={saveChangePassword}>
+      <h3>Change password</h3>
+      <label className="wide-field">Current password
+        <div className="password-input">
+          <input type={showCurrentPassword ? "text" : "password"} autoComplete="current-password" required
+            value={changePasswordForm.currentPassword}
+            onChange={event => setChangePasswordForm({ ...changePasswordForm, currentPassword: event.target.value })} />
+          <button type="button" className="show-password" onClick={() => setShowCurrentPassword(p => !p)}
+            aria-label={showCurrentPassword ? "Hide password" : "Show password"}>{showCurrentPassword ? "Hide" : "Show"}</button>
+        </div>
+      </label>
+      <label className="wide-field">New password
+        <div className="password-input">
+          <input type={showNewPassword ? "text" : "password"} autoComplete="new-password" required minLength="12" maxLength="100"
+            value={changePasswordForm.newPassword}
+            onChange={event => setChangePasswordForm({ ...changePasswordForm, newPassword: event.target.value })} />
+          <button type="button" className="show-password" onClick={() => setShowNewPassword(p => !p)}
+            aria-label={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? "Hide" : "Show"}</button>
+        </div>
+      </label>
+      <label className="wide-field">Confirm new password
+        <div className="password-input">
+          <input type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" required minLength="12" maxLength="100"
+            value={changePasswordForm.confirmPassword}
+            onChange={event => setChangePasswordForm({ ...changePasswordForm, confirmPassword: event.target.value })} />
+          <button type="button" className="show-password" onClick={() => setShowConfirmPassword(p => !p)}
+            aria-label={showConfirmPassword ? "Hide password" : "Show password"}>{showConfirmPassword ? "Hide" : "Show"}</button>
+        </div>
+      </label>
+      <p className="portal-form-hint">At least 12 characters.</p>
+      <div className="portal-form-actions">
+        <button disabled={saving}>{saving ? "Saving…" : "Save password"}</button>
+        <button type="button" className="secondary" onClick={() => { setChangePasswordForm(null); setShowCurrentPassword(false); setShowNewPassword(false); setShowConfirmPassword(false); }}>Cancel</button>
+      </div>
+    </form>}
     {loading && !data.dashboard ? <div className="portal-card">Loading records…</div> : null}
     {section === "Dashboard" && data.dashboard && <>
       <div className="portal-stats">{stats.map(([label, value]) => <article className="portal-card stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>
