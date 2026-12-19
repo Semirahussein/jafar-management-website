@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Jafar Staff",
+    "slug": "mobile",
+    "owner": "arsemats-team",
+    "version": "1.0.0",
+    "scheme": "jafarstaff",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jafar.staffapp"
+    },
+    "android": {
+      "package": "com.jafar.staffapp",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e3812122-eee4-4a20-b215-4526b2737759"
+      }
+    }
+  }
+}
