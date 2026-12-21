@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "../../../../lib/api";
 import { describeApiError } from "../../../../lib/errors";
@@ -40,33 +40,44 @@ export default function StudentsScreen() {
 
   // Branches are readable by every role (scoped server-side), used here purely to
   // resolve a friendly name for display. The teacher roster (admin/manager only)
-  // is additionally needed for the filter/form selects.
-  useEffect(() => {
-    let cancelled = false;
-    apiRequest("/api/branches", { token }).then((data) => { if (!cancelled) setBranches(data || []); }).catch(() => {});
-    if (canManage) {
-      apiRequest("/api/users/teachers", { token }).then((data) => { if (!cancelled) setTeachers(data || []); }).catch(() => {});
-    }
-    return () => { cancelled = true; };
-  }, [canManage, token]);
+  // is additionally needed for the filter/form selects. Refetches on every focus
+  // (not just mount) - the Drawer keeps this screen mounted, so without that, a
+  // branch/teacher registered elsewhere wouldn't show up here until a full reload.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      apiRequest("/api/branches", { token }).then((data) => { if (!cancelled) setBranches(data || []); }).catch(() => {});
+      if (canManage) {
+        apiRequest("/api/users/teachers", { token }).then((data) => { if (!cancelled) setTeachers(data || []); }).catch(() => {});
+      }
+      return () => { cancelled = true; };
+    }, [canManage, token]),
+  );
 
-  // Re-fetches whenever a committed filter/page/token changes, or reloadToken is
-  // bumped after a save - `loading`/`error` are set by the triggering event handler,
-  // not here, so this stays a pure "synchronize with the server" effect.
-  useEffect(() => {
-    let cancelled = false;
-    const params = new URLSearchParams();
-    if (committedQuery.trim()) params.set("q", committedQuery.trim());
-    if (branchFilter) params.set("branchId", branchFilter);
-    if (teacherFilter) params.set("teacherId", teacherFilter);
-    params.set("page", String(page));
-    params.set("size", String(PAGE_SIZE));
-    apiRequest(`/api/students/search?${params.toString()}`, { token })
-      .then((data) => { if (!cancelled) { setResult(data); setError(""); } })
-      .catch((err) => { if (!cancelled) setError(describeApiError(err)); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [token, committedQuery, branchFilter, teacherFilter, page, reloadToken]);
+  // Re-fetches whenever a committed filter/page/token changes, reloadToken is
+  // bumped after a save, or the screen regains focus (e.g. after registering a
+  // student from this same list and navigating back to it) - `loading`/`error`
+  // are set by the triggering event handler, not here, so this stays a pure
+  // "synchronize with the server" effect.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      const params = new URLSearchParams();
+      if (committedQuery.trim()) params.set("q", committedQuery.trim());
+      if (branchFilter) params.set("branchId", branchFilter);
+      if (teacherFilter) params.set("teacherId", teacherFilter);
+      params.set("page", String(page));
+      params.set("size", String(PAGE_SIZE));
+      apiRequest(`/api/students/search?${params.toString()}`, { token })
+        .then((data) => { if (!cancelled) { setResult(data); setError(""); } })
+        .catch((err) => { if (!cancelled) setError(describeApiError(err)); })
+        .finally(() => { if (!cancelled) setLoading(false); });
+      return () => { cancelled = true; };
+      // reloadToken is intentionally unused in the body - bumping it is just the
+      // trigger to force this effect to re-run after a save.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, committedQuery, branchFilter, teacherFilter, page, reloadToken]),
+  );
 
   function runSearch() {
     setLoading(true);

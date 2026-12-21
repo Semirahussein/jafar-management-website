@@ -1,7 +1,10 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, radius, spacing } from "../theme";
 import { SelectField } from "./SelectField";
+import { DateField } from "./DateField";
 import { FormActions } from "./FormActions";
+
+const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 export function StudentForm({ form, setForm, branches, teachers, isManager, submitting, onSubmit, onCancel }) {
   const formBranchOptions = branches
@@ -20,8 +23,8 @@ export function StudentForm({ form, setForm, branches, teachers, isManager, subm
         value={form.studentNumber} onChangeText={(v) => setForm((f) => ({ ...f, studentNumber: v }))} maxLength={50} />
       <TextInput style={styles.input} placeholder="Gender" placeholderTextColor={colors.textMuted}
         value={form.gender} onChangeText={(v) => setForm((f) => ({ ...f, gender: v }))} maxLength={20} />
-      <TextInput style={styles.input} placeholder="Date of birth (YYYY-MM-DD)" placeholderTextColor={colors.textMuted}
-        value={form.dateOfBirth} onChangeText={(v) => setForm((f) => ({ ...f, dateOfBirth: v }))} />
+      <DateField label="Date of birth" value={form.dateOfBirth}
+        onChange={(v) => setForm((f) => ({ ...f, dateOfBirth: v }))} maximumDate={todayIsoDate()} />
       <TextInput style={styles.input} placeholder="Guardian name" placeholderTextColor={colors.textMuted}
         value={form.guardianName} onChangeText={(v) => setForm((f) => ({ ...f, guardianName: v }))} maxLength={150} />
       <TextInput style={styles.input} placeholder="Guardian phone" placeholderTextColor={colors.textMuted}
@@ -33,8 +36,8 @@ export function StudentForm({ form, setForm, branches, teachers, isManager, subm
         onChange={(v) => setForm((f) => ({ ...f, teacherId: v }))}
         options={[{ label: "Unassigned", value: "" }, ...teacherOptionsForForm]}
         disabled={!form.branchId} searchable />
-      <TextInput style={styles.input} placeholder="Enrollment date (YYYY-MM-DD) *" placeholderTextColor={colors.textMuted}
-        value={form.enrollmentDate} onChangeText={(v) => setForm((f) => ({ ...f, enrollmentDate: v }))} />
+      <DateField label="Enrollment date" required value={form.enrollmentDate}
+        onChange={(v) => setForm((f) => ({ ...f, enrollmentDate: v }))} maximumDate={todayIsoDate()} />
       <TextInput style={styles.input} placeholder="Current level" placeholderTextColor={colors.textMuted}
         value={form.currentLevel} onChangeText={(v) => setForm((f) => ({ ...f, currentLevel: v }))} maxLength={80} />
       <FormActions submitting={submitting} submitLabel="Save" onSubmit={onSubmit} onCancel={onCancel} />

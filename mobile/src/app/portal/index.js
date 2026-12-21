@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
+import { useCallback, useLayoutEffect, useState } from "react";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { apiRequest } from "../../../lib/api";
 import { useAuth } from "../../../context/auth-context";
@@ -42,14 +42,20 @@ export default function DashboardScreen() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiRequest("/api/dashboard", { token })
-      .then((result) => { if (!cancelled) setData(result); })
-      .catch((err) => { if (!cancelled) setError(err.message || "Failed to load dashboard."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [token]);
+  // Re-fetches every time this screen gains focus (not just on first mount) -
+  // the Drawer keeps screens mounted across navigation, so without this,
+  // returning to the Dashboard after e.g. registering a student would keep
+  // showing the stale numbers from whenever it was first opened.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      apiRequest("/api/dashboard", { token })
+        .then((result) => { if (!cancelled) { setData(result); setError(""); } })
+        .catch((err) => { if (!cancelled) setError(err.message || "Failed to load dashboard."); })
+        .finally(() => { if (!cancelled) setLoading(false); });
+      return () => { cancelled = true; };
+    }, [token]),
+  );
 
   async function handleSignOut() {
     await signOut();

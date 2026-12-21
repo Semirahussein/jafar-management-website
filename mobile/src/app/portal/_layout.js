@@ -10,10 +10,7 @@ export default function PortalLayout() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMINISTRATOR";
   const isManager = user?.role === "BRANCH_MANAGER";
-  const isTeacher = user?.role === "QURAN_TEACHER";
-  // Referenced now so lint doesn't flag them as unused while only Dashboard
-  // exists; Phase 3/4 will actually branch on these per screen.
-  void isAdmin; void isManager; void isTeacher;
+  const canManageOrgData = isAdmin || isManager;
 
   return (
     <Drawer
@@ -30,6 +27,18 @@ export default function PortalLayout() {
     >
       <Drawer.Screen name="index" options={{ drawerLabel: "Dashboard", title: "Dashboard" }} />
       <Drawer.Screen name="students/index" options={{ drawerLabel: "Students", title: "Students" }} />
+      <Drawer.Screen name="attendance/index" options={{ drawerLabel: "Student Attendance", title: "Student Attendance" }} />
+      {/* Branches/Teachers: admin+manager only, matching the website's nav and
+          the backend's own role checks (branch mutations are admin-only, teacher
+          mutations are admin+manager) - omitting the Drawer.Screen entirely for a
+          teacher role both hides it from the drawer list AND makes the route
+          itself unreachable, since Drawer only navigates to declared children. */}
+      {canManageOrgData ? (
+        <Drawer.Screen name="branches/index" options={{ drawerLabel: "Branches", title: "Branches" }} />
+      ) : null}
+      {canManageOrgData ? (
+        <Drawer.Screen name="teachers/index" options={{ drawerLabel: "Teachers", title: "Teachers" }} />
+      ) : null}
       {/* Reached via tapping a row, not the drawer list itself - still needs an
           explicit entry here, since Drawer (unlike Stack) only navigates to
           screens declared as children, not every file in the folder. */}
