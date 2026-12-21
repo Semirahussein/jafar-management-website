@@ -29,9 +29,16 @@ export default function PortalLayout() {
       }}
     >
       <Drawer.Screen name="index" options={{ drawerLabel: "Dashboard", title: "Dashboard" }} />
+      <Drawer.Screen name="students/index" options={{ drawerLabel: "Students", title: "Students" }} />
+      {/* Reached via tapping a row, not the drawer list itself - still needs an
+          explicit entry here, since Drawer (unlike Stack) only navigates to
+          screens declared as children, not every file in the folder. */}
+      <Drawer.Screen
+        name="students/[id]"
+        options={{ title: "Student", drawerItemStyle: { display: "none" } }}
+      />
       {/* Reached via the header's "Password" button, not the drawer list itself -
-          still needs an explicit entry here, since Drawer (unlike Stack) only
-          navigates to screens declared as children, not every file in the folder. */}
+          same reason as above. */}
       <Drawer.Screen
         name="change-password"
         options={{ title: "Change password", drawerItemStyle: { display: "none" } }}
