@@ -43,6 +43,7 @@ export default function PortalLayout() {
       {canManageOrgData ? (
         <Drawer.Screen name="teacher-attendance/index" options={{ drawerLabel: "Teacher Attendance", title: "Teacher Attendance" }} />
       ) : null}
+      <Drawer.Screen name="notifications/index" options={{ drawerLabel: "Notifications", title: "Notifications" }} />
       {isAdmin ? (
         <Drawer.Screen name="users/index" options={{ drawerLabel: "Users", title: "Users" }} />
       ) : null}
