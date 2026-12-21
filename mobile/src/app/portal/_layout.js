@@ -40,6 +40,9 @@ export default function PortalLayout() {
       {canManageOrgData ? (
         <Drawer.Screen name="teachers/index" options={{ drawerLabel: "Teachers", title: "Teachers" }} />
       ) : null}
+      {canManageOrgData ? (
+        <Drawer.Screen name="teacher-attendance/index" options={{ drawerLabel: "Teacher Attendance", title: "Teacher Attendance" }} />
+      ) : null}
       {/* Reached via tapping a row, not the drawer list itself - still needs an
           explicit entry here, since Drawer (unlike Stack) only navigates to
           screens declared as children, not every file in the folder. */}
