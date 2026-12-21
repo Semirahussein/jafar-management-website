@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { apiRequest } from "../../lib/api";
-import { useAuth } from "../../context/auth-context";
+import { apiRequest } from "../../../lib/api";
+import { useAuth } from "../../../context/auth-context";
+import { colors, radius, spacing } from "../../../theme";
 
 function PasswordField({ label, value, onChangeText, show, onToggleShow }) {
   return (
@@ -81,17 +82,17 @@ export default function ChangePasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 24, fontWeight: "700", marginBottom: 12, textAlign: "center" },
-  field: { gap: 6 },
-  label: { fontSize: 12, fontWeight: "700", color: "#536258" },
-  passwordRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#ccc", borderRadius: 8 },
-  passwordInput: { flex: 1, padding: 12, fontSize: 16 },
-  toggle: { color: "#176238", fontWeight: "700", fontSize: 12, paddingHorizontal: 12 },
-  hint: { color: "#65746a", fontSize: 12 },
-  error: { color: "#b00020" },
-  button: { backgroundColor: "#1f3d2b", borderRadius: 8, padding: 14, alignItems: "center", marginTop: 8 },
+  container: { flex: 1, justifyContent: "center", padding: spacing.xl, gap: spacing.md, backgroundColor: colors.background },
+  title: { fontSize: 24, fontWeight: "700", marginBottom: spacing.md, textAlign: "center", color: colors.text },
+  field: { gap: spacing.xs },
+  label: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  passwordRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.inputBorder, borderRadius: radius.md, backgroundColor: colors.cardBackground },
+  passwordInput: { flex: 1, padding: spacing.md, fontSize: 16, color: colors.text },
+  toggle: { color: colors.primary, fontWeight: "700", fontSize: 12, paddingHorizontal: spacing.md },
+  hint: { color: colors.textMuted, fontSize: 12 },
+  error: { color: colors.error },
+  button: { backgroundColor: colors.primary, borderRadius: radius.md, padding: spacing.md + 2, alignItems: "center", marginTop: spacing.sm },
   buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  cancelButton: { padding: 14, alignItems: "center" },
-  cancelButtonText: { color: "#536258", fontWeight: "600" },
+  cancelButton: { padding: spacing.md + 2, alignItems: "center" },
+  cancelButtonText: { color: colors.textMuted, fontWeight: "600" },
 });

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "../../context/auth-context";
+import { colors, radius, spacing } from "../../theme";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function LoginScreen() {
     setSubmitting(true);
     try {
       await signIn(username, password);
-      router.replace("/dashboard");
+      router.replace("/portal");
     } catch (err) {
       setError(err.message || "Unable to sign in.");
     } finally {
@@ -27,11 +28,13 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      <Image source={require("../../assets/icon.png")} style={styles.logo} resizeMode="contain" alt="Jafar Staff logo" />
       <Text style={styles.title}>Jafar Staff</Text>
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
       <TextInput
         style={styles.input}
         placeholder="Username"
+        placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         value={username}
         onChangeText={setUsername}
@@ -39,6 +42,7 @@ export default function LoginScreen() {
       <TextInput
         style={styles.input}
         placeholder="Password"
+        placeholderTextColor={colors.textMuted}
         secureTextEntry
         value={password}
         onChangeText={setPassword}
@@ -52,11 +56,12 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 24, textAlign: "center" },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 16 },
-  button: { backgroundColor: "#1f3d2b", borderRadius: 8, padding: 14, alignItems: "center", marginTop: 8 },
+  container: { flex: 1, justifyContent: "center", padding: spacing.xl, gap: spacing.md, backgroundColor: colors.background },
+  logo: { width: 96, height: 96, alignSelf: "center", marginBottom: spacing.sm, borderRadius: radius.lg },
+  title: { fontSize: 28, fontWeight: "700", marginBottom: spacing.lg, textAlign: "center", color: colors.text },
+  input: { borderWidth: 1, borderColor: colors.inputBorder, borderRadius: radius.md, padding: spacing.md, fontSize: 16, backgroundColor: colors.cardBackground, color: colors.text },
+  button: { backgroundColor: colors.primary, borderRadius: radius.md, padding: spacing.md + 2, alignItems: "center", marginTop: spacing.sm },
   buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  error: { color: "#b00020" },
-  notice: { color: "#176238", textAlign: "center", marginBottom: 4 },
+  error: { color: colors.error },
+  notice: { color: colors.primary, textAlign: "center", marginBottom: spacing.xs },
 });
