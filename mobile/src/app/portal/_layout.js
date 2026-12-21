@@ -28,6 +28,7 @@ export default function PortalLayout() {
       <Drawer.Screen name="index" options={{ drawerLabel: "Dashboard", title: "Dashboard" }} />
       <Drawer.Screen name="students/index" options={{ drawerLabel: "Students", title: "Students" }} />
       <Drawer.Screen name="attendance/index" options={{ drawerLabel: "Student Attendance", title: "Student Attendance" }} />
+      <Drawer.Screen name="progress/index" options={{ drawerLabel: "Quran Progress", title: "Quran Progress" }} />
       {/* Branches/Teachers: admin+manager only, matching the website's nav and
           the backend's own role checks (branch mutations are admin-only, teacher
           mutations are admin+manager) - omitting the Drawer.Screen entirely for a
